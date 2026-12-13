@@ -1,82 +1,65 @@
-# Customer Support Ticket Web App
+# Customer Support Ticket Management System
 
-A small Flask web application for collecting and managing customer support requests.
-Users can read about the support service, submit a ticket, see the list of tickets,
-open a ticket's detail page and edit it, including changing its status
-(Open, In Progress or Resolved).
+A Flask application for customer support requests with separate customer and administrator access. Customer accounts own their tickets and can see their personal ticket history. Administrators manage all tickets and are the only users allowed to change ticket status.
 
-**Technologies:** Python, Flask, SQLite, HTML, CSS, JavaScript and pytest.
+## Requirements
 
-## How to run
+- Python 3.9 or later
+- pip
 
-You need Python 3.10 or newer.
+## Install
 
-1. Open a terminal in the project folder (`business-programming-project`).
-2. (Optional) Create and activate a virtual environment:
-   - Windows: `python -m venv venv` then `venv\Scripts\activate`
-   - macOS/Linux: `python3 -m venv venv` then `source venv/bin/activate`
-3. Install the packages:
-   ```
-   pip install -r requirements.txt
-   ```
-4. Start the app:
-   ```
-   python app.py
-   ```
-5. Open <http://127.0.0.1:5000> in a web browser.
+From the project directory, create and activate a virtual environment if desired, then install the dependency:
 
-The database file `tickets.db` is created automatically the first time the app runs.
-The included `tickets.db` already holds a few sample tickets. Delete it to start with an empty database.
-
-## How to run the tests
-
-```
-python -m pytest -v
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-The 11 automated tests use a temporary database, so they never change `tickets.db`.
+## Initialise and run
 
-## Project structure
+The database and `Account`, `Ticket`, and `TicketStatusHistory` tables are created automatically when the app or Flask CLI first starts. The default database file is `database.db` in the project directory. Existing `Ticket` databases are migrated with a nullable owner field; older tickets remain unassigned and visible to administrators only. Existing status changes cannot be reconstructed, so their status timeline starts recording from the next update. No sample data is inserted.
 
-```
-business-programming-project/
-├── app.py               Flask routes, database and validation logic
-├── tickets.db           SQLite database (one table: ticket)
-├── requirements.txt     Python packages needed (Flask and pytest)
-├── test_app.py          Automated tests (pytest)
-├── screenshots/         Screenshots of the tested pages
-├── static/
-│   ├── style.css        Styling for all pages
-│   └── script.js        Character counter and form validation
-└── templates/
-    ├── base.html        Shared layout: header, navigation, footer
-    ├── index.html       About the support service
-    ├── tickets.html     List of all tickets
-    ├── ticket_detail.html   One ticket in full
-    ├── ticket_form.html     Create and edit form (shared)
-    └── 404.html         "Ticket not found" page
+```powershell
+python -m flask --app app create-admin
 ```
 
-## Pages
+Follow the prompts to create an administrator account. Repeat the command for each admin login you need. Admin creation is terminal-only; there is no admin registration page on the website. Passwords are stored as secure hashes, not plain text. Start the app:
 
-| Page | Address | What it does |
-|---|---|---|
-| About | `/` | Explains the support service |
-| Ticket list | `/tickets` | Shows all tickets, newest first |
-| New ticket | `/tickets/new` | Form to submit a ticket |
-| Ticket detail | `/tickets/<id>` | Shows one ticket in full |
-| Edit ticket | `/tickets/<id>/edit` | Form to change a ticket and its status |
+```powershell
+python app.py
+```
 
-## Database
+By default, open [http://127.0.0.1:5000](http://127.0.0.1:5000). To use another port if 5000 is already occupied:
 
-One table, `ticket`:
+```powershell
+$env:PORT = "5055"
+python app.py
+```
 
-| Column | Type | Notes |
-|---|---|---|
-| id | INTEGER | Primary key, added automatically |
-| name | TEXT | Required |
-| email | TEXT | Required, must look like an email address |
-| subject | TEXT | Required, up to 100 characters |
-| description | TEXT | Required, up to 1000 characters |
-| status | TEXT | Open, In Progress or Resolved (new tickets start as Open) |
-| created_at | TEXT | Date and time the ticket was submitted |
+Then open [http://127.0.0.1:5055](http://127.0.0.1:5055). Customers can create their own accounts from the registration page. Stop the development server with `Ctrl+C`.
+
+For deployment, set a private, persistent `SECRET_KEY`, serve the app over HTTPS, and use a production WSGI server rather than the built-in development server. Create every admin account through the private Flask CLI command; public registration creates customer accounts only.
+
+## Run tests
+
+The automated tests use Python's built-in `unittest` module and a temporary SQLite database:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+See [tests/TEST_CASES.md](tests/TEST_CASES.md) for the automated test coverage and manual user acceptance checks.
+
+## Features
+
+- Create tickets with required-field, email and customer-name validation (numbers are not allowed in names).
+- Register and log in as a customer; passwords are stored using Werkzeug's password hashing.
+- See and search only tickets belonging to the signed-in customer account.
+- Open a separate admin dashboard to search and manage every ticket.
+- Restrict ticket status changes to authenticated administrators; customers can edit their own request details but not its status.
+- Show a per-ticket status timeline with the initial Open status and each later status change. Admin names are visible only to admins; customer timelines show timestamps without actor names.
+- Track Open, In Progress and Resolved statuses and creation/update timestamps.
+- Protect form submissions with CSRF tokens and enforce access rules on the server.
+- Responsive HTML/CSS interface with client-side validation and a live description character counter.
